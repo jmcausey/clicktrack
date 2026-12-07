@@ -395,6 +395,63 @@ def _encode_vlq(value: int) -> bytes:
   return bytes(out)
 
 
+
+def parse_time_signature(value: str) -> tuple[int, int]:
+  """Parse a time signature such as '4/4' or '6/8'."""
+  try:
+    numerator_text, denominator_text = value.split("/", 1)
+    numerator = int(numerator_text)
+    denominator = int(denominator_text)
+  except (AttributeError, ValueError):
+    raise ValueError(f"Invalid time signature '{value}'. Use NUMERATOR/DENOMINATOR, e.g. 4/4.") from None
+
+  if numerator < 1 or numerator > 255 or denominator < 1 or denominator > 128 or denominator & (denominator - 1):
+    raise ValueError("Time signature numerator must be 1..255 and denominator must be a power of 2 (1..128).")
+  return numerator, denominator
+
+
+def parse_meter_changes(values: list[str] | None) -> list[tuple[int, int, int]]:
+  """Parse repeated BAR=NUM/DEN changes, for example ['9=3/4', '17=7/8']."""
+  changes: list[tuple[int, int, int]] = []
+  seen_bars: set[int] = set()
+  for value in values or []:
+    try:
+      bar_text, signature_text = value.split("=", 1)
+      bar = int(bar_text)
+    except (AttributeError, ValueError):
+      raise ValueError(f"Invalid meter change '{value}'. Use BAR=NUMERATOR/DENOMINATOR, e.g. 9=3/4.") from None
+    numerator, denominator = parse_time_signature(signature_text)
+    if bar < 2:
+      raise ValueError("Meter changes must start at bar 2 or later; use --time-signature for bar 1.")
+    if bar in seen_bars:
+      raise ValueError(f"More than one meter change was specified for bar {bar}.")
+    seen_bars.add(bar)
+    changes.append((bar, numerator, denominator))
+  return sorted(changes)
+
+
+def _meter_change_ticks(
+    initial_signature: tuple[int, int],
+    meter_changes: list[tuple[int, int, int]],
+    ticks_per_beat: int,
+) -> list[tuple[int, int, int]]:
+  """Convert bar-numbered meter changes to MIDI ticks (quarter-note based)."""
+  events: list[tuple[int, int, int]] = [(0, *initial_signature)]
+  current_bar = 1
+  current_tick = 0
+  current_num, current_den = initial_signature
+
+  for change_bar, new_num, new_den in sorted(meter_changes):
+    bars_elapsed = change_bar - current_bar
+    ticks_per_bar = current_num * ticks_per_beat * 4 // current_den
+    current_tick += bars_elapsed * ticks_per_bar
+    events.append((current_tick, new_num, new_den))
+    current_bar = change_bar
+    current_num, current_den = new_num, new_den
+
+  return events
+
+
 def write_midi_score(
     output_path: Path,
     click_events: list[tuple[float, str, int]],
@@ -403,6 +460,8 @@ def write_midi_score(
     export_style: str = "melody",
     fallback_bpm: float = 120.0,
     ticks_per_beat: int = 480,
+    time_signature: tuple[int, int] = (4, 4),
+    meter_changes: list[tuple[int, int, int]] | None = None,
 ) -> Path:
   """Write a Standard MIDI file (.mid) with tempo changes and melodic or click notes."""
   bpm = fallback_bpm if fallback_bpm > 0 else 120.0
@@ -440,6 +499,15 @@ def write_midi_score(
         mpqn & 0xFF,
     ])
     midi_msgs.append((sec_to_tick(t_sec), 0, tempo_bytes))
+
+  # MIDI time-signature meta event: numerator, log2(denominator), MIDI clocks,
+  # and 32nd-notes-per-quarter. Ardour reads these when importing the tempo map.
+  for tick, numerator, denominator in _meter_change_ticks(
+      time_signature, meter_changes or [], ticks_per_beat
+  ):
+    denominator_power = int(np.log2(denominator))
+    signature_bytes = bytes([0xFF, 0x58, 0x04, numerator, denominator_power, 24, 8])
+    midi_msgs.append((tick, 0, signature_bytes))
 
   use_melody = export_style == "melody" and len(melodic_notes) > 0
 
@@ -484,6 +552,27 @@ def write_midi_score(
 
   output_path.write_bytes(header_chunk + track_chunk)
   return output_path
+
+
+
+def write_ardour_tempo_map(
+    output_path: Path,
+    tempo_history: list[tuple[float, float, float]],
+    fallback_bpm: float = 120.0,
+    time_signature: tuple[int, int] = (4, 4),
+    meter_changes: list[tuple[int, int, int]] | None = None,
+) -> Path:
+  """Write a tempo-only MIDI file for importing tempo and meter into Ardour."""
+  return write_midi_score(
+      output_path=output_path,
+      click_events=[],
+      melodic_notes=[],
+      tempo_history=tempo_history,
+      export_style="clicks",
+      fallback_bpm=fallback_bpm,
+      time_signature=time_signature,
+      meter_changes=meter_changes,
+  )
 
 
 def _bpm_at_time(t_sec: float, tempo_history: list[tuple[float, float, float]], fallback: float) -> float:
@@ -708,6 +797,9 @@ def build_click_track(
     musicxml_path: Path | None = None,
     tempo_csv_path: Path | None = None,
     plot_tempo_path: Path | None = None,
+    ardour_tempo_map_path: Path | None = None,
+    time_signature: tuple[int, int] = (4, 4),
+    meter_changes: list[tuple[int, int, int]] | None = None,
     play: bool = False,
 ) -> tuple[Path, float, list[tuple[float, float, float]], list[tuple[float, float, int, int]]]:
   """Detect beats/onsets, estimate pitch via librosa.yin, track tempo, and export files."""
@@ -849,6 +941,17 @@ def build_click_track(
         tempo_history=tempo_history,
         export_style=export_style,
         fallback_bpm=tempo,
+        time_signature=time_signature,
+        meter_changes=meter_changes,
+    )
+
+  if ardour_tempo_map_path is not None:
+    write_ardour_tempo_map(
+        output_path=ardour_tempo_map_path,
+        tempo_history=tempo_history,
+        fallback_bpm=tempo,
+        time_signature=time_signature,
+        meter_changes=meter_changes,
     )
 
   if musicxml_path is not None:
@@ -913,6 +1016,27 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
       type=Path,
       default=None,
       help="Optional output PNG path to plot windowed BPM and beat/onset events over time.",
+  )
+  parser.add_argument(
+      "--ardour-tempo-map",
+      type=Path,
+      default=None,
+      metavar="OUT.mid",
+      help="Write a tempo-only MIDI map for Ardour (tempo and time-signature changes; no notes).",
+  )
+  parser.add_argument(
+      "--time-signature",
+      type=str,
+      default="4/4",
+      metavar="NUM/DEN",
+      help="Initial meter at bar 1 for MIDI/Ardour exports (default: 4/4).",
+  )
+  parser.add_argument(
+      "--meter-change",
+      action="append",
+      default=[],
+      metavar="BAR=NUM/DEN",
+      help="Add a time-signature change at a bar (repeatable), e.g. --meter-change 9=3/4 --meter-change 17=7/8.",
   )
   parser.add_argument(
       "--no-tempo-smooth",
@@ -1054,6 +1178,8 @@ def main(argv: list[str] | None = None) -> int:
   synth_sr = args.sr if args.sr is not None else 44100
 
   try:
+    initial_time_signature = parse_time_signature(args.time_signature)
+    meter_changes = parse_meter_changes(args.meter_change)
     if args.play_tone is not None:
       play_tone(
           frequency=args.play_tone,
@@ -1103,10 +1229,14 @@ def main(argv: list[str] | None = None) -> int:
         musicxml_path=args.musicxml,
         tempo_csv_path=args.tempo_csv,
         plot_tempo_path=args.plot_tempo,
+        ardour_tempo_map_path=args.ardour_tempo_map,
+        time_signature=initial_time_signature,
+        meter_changes=meter_changes,
         play=args.play,
     )
     print(
-        f"Global tempo: {tempo:.1f} BPM | Meter: {args.beats_per_bar}/4 | "
+        f"Global tempo: {tempo:.1f} BPM | Click accent: {args.beats_per_bar}/4 | "
+        f"Export meter: {initial_time_signature[0]}/{initial_time_signature[1]} | "
         f"Transpose: {args.transpose_semitones:+d} st | "
         f"Estimated notes: {len(melodic_notes)} | Wrote: {out_path}"
     )
@@ -1116,6 +1246,8 @@ def main(argv: list[str] | None = None) -> int:
       print(f"Wrote tempo plot PNG: {args.plot_tempo}")
     if args.midi is not None:
       print(f"Wrote MIDI ({args.export_style}): {args.midi}")
+    if args.ardour_tempo_map is not None:
+      print(f"Wrote Ardour tempo map (tempo + meter only): {args.ardour_tempo_map}")
     if args.musicxml is not None:
       print(f"Wrote MusicXML ({args.export_style}): {args.musicxml}")
     for start_s, end_s, seg_bpm in tempo_history:

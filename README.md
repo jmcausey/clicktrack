@@ -113,3 +113,61 @@ make clean
 make dist
 # Inspect archive contents: 
 tar -tzf dist/clicktrack_*.tar.gz
+
+# python clicktrack.py song.wav \
+  --ardour-tempo-map song-tempo.mid \
+  --time-signature 4/4 \
+  --meter-change 9=3/4 \
+  --meter-change 17=7/8
+
+I've updated your uploaded `clicktrack.py` with an Ardour tempo-map export feature.
+
+**Download updated clicktrack.py⁠**
+
+Complete revised script · 41.6 KB
+
+### **What's added**
+
+- **Ardour tempo-map export:** Creates a tempo-only Standard MIDI file, without melody or click notes.
+- **Tempo changes:** Uses the existing windowed BPM analysis to generate MIDI tempo events.
+- **Time signatures:** Supports 4/4, 3/4, 6/8, 7/8, and other valid meters.
+- **Meter changes:** Specify changes at individual bar numbers.
+- **Existing MIDI export:** Now includes time-signature metadata as well.
+
+### **Example**
+
+```
+python clicktrack.py song.wav \
+  --ardour-tempo-map song-tempo.mid \
+  --time-signature 4/4 \
+  --meter-change 9=3/4 \
+  --meter-change 17=7/8
+```
+
+This creates a tempo map with:
+
+| Bar       | Time signature |
+| --------- | -------------- |
+| 1–8       | 4/4            |
+| 9–16      | 3/4            |
+| 17 onward | 7/8            |
+
+### **Import into Ardour**
+
+1. Open your Ardour session.
+2. Choose **Session → Import**.
+3. Select the generated `song-tempo.mid`.
+4. Enable **Use MIDI Tempo Map** during import.
+
+Ardour should import the tempo and meter events into its session tempo map.
+
+### **Testing and limitations**
+
+- Python syntax check: passed.
+- MIDI tempo-event encoding: passed.
+- MIDI time-signature encoding: passed.
+- Full audio-processing run: not tested here because this environment lacks the `sounddevice` dependency.
+
+One important distinction: tempo changes are estimated from overlapping analysis windows (4-second steps by default), while meter changes are explicitly specified by bar number. The existing audio click accents still use the fixed `--beats-per-bar` setting.
+
+**The updated file is available above, but I haven't committed it to GitHub.**
