@@ -1,142 +1,104 @@
 # clicktrack
 
-CLI audio analysis, click-track generation, signal synthesis, and interactive rhythm training built on `librosa`, `numpy`, `scipy`, `matplotlib`, and `sounddevice`.
+**clicktrack** is a command-line audio analysis and music utility written in Python. It analyzes audio for beats, onsets, and changing tempo; generates click tracks; estimates melodic pitches; exports MIDI and MusicXML; and can create a tempo-and-meter MIDI map for import into Ardour.
+
+The repository also includes an interactive rhythm trainer.
 
 ## Features
 
-* **Beat, Downbeat & Onset Click Tracks:** Generate WAV click tracks in `beats`, `onsets`, or `both` modes with configurable meter (`--beats-per-bar`) and separate downbeat, beat, and onset frequencies.
-* **Windowed Tempo Tracking & Half/Double Smoothing:** Track BPM across sliding time windows (`--tempo-window`, `--tempo-hop`) with automatic `0.5x` / `2.0x` octave-fold smoothing (`--no-tempo-smooth` to disable).
-* **Pitch Estimation & Transposition Exports:** Estimate fundamental frequencies with `librosa.yin`, quantize notes across beat/onset segments, apply transposition (`--transpose-semitones`, defaulting to `+2` for written B♭ clarinet pitch), and export Standard MIDI (`.mid`) and MusicXML (`.musicxml` / `.xml`) or click markers (`--export-style clicks`).
-* **CSV & Tempo Timeline Plots:** Export windowed BPM and beat/downbeat/onset timestamps to CSV (`--tempo-csv`) and render a timeline plot PNG (`--plot-tempo`).
-* **Tone & Colored Noise Synthesis:** Play sine tones (`--play-tone FREQ`) or write `white`, `pink`, `brown`, `blue`, and `violet` noise WAV files (`--write-noise`).
-* **Interactive Rhythm Trainer (`clicktrack_game.py`):** Practice meter identification, half/double tempo folding, tap-along timing, B♭ clarinet transposition, and beat-vs.-onset click recognition.
+- **Beat and onset analysis** — detect beat positions and note onsets, then generate click tracks in `beats`, `onsets`, or `both` mode.
+- **Bar accents** — use a distinct click for the first beat of each bar and configure the number of beats per bar.
+- **Tempo tracking** — estimate BPM in overlapping time windows and optionally smooth half-time/double-time (0.5x/2x) octave errors.
+- **Tempo and event reports** — export tempo windows, beat/downbeat positions, and onset timestamps to CSV; create a tempo/event timeline PNG.
+- **MIDI export** — export estimated melody notes or click events, including tempo and time-signature metadata.
+- **Ardour tempo-map export** — create a separate tempo-only MIDI file containing tempo and time-signature events, without melody or click notes.
+- **Meter changes** — specify an initial time signature and bar-numbered changes such as 4/4 → 3/4 → 7/8.
+- **Pitch estimation and transposition** — estimate pitches with `librosa.yin`, quantize them to detected beat/onset boundaries, and apply a semitone transposition. The default is +2 semitones for written B♭ clarinet.
+- **MusicXML export** — create a score from estimated melody notes or click events.
+- **Signal utilities** — play a sine test tone, write a sine-wave WAV, or synthesize white, pink, brown, blue, and violet noise.
+- **Interactive trainer** — `clicktrack_game.py` provides lessons on meter, tempo folding, tap timing, B♭ clarinet transposition, and beat-versus-onset clicks.
 
-## Installation
+## Requirements
+
+- Python 3.10 or newer
+- FFmpeg is optional for normal audio analysis, but useful for converting downloaded audio to WAV.
+- A working audio output device is needed for playback options and the interactive trainer.
+
+Install system audio libraries on Debian/Ubuntu:
 
 ```bash
-# Optional system libraries for audio decoding/encoding
-sudo apt-get update && sudo apt-get install -y libsndfile1 ffmpeg
+sudo apt-get update
+sudo apt-get install -y libsndfile1 ffmpeg
+```
 
-pip install librosa matplotlib numpy scipy sounddevice pytest
+Create a virtual environment and install the Python dependencies:
 
-# CLI Usage Examples (click_track.py)
-# Click Tracks, Tempo Tracking & Plots
+```bash
+git clone https://github.com/jmcausey/clicktrack.git
+cd clicktrack
 
-# 4/4 beat-accented click track with windowed tempo log
-./click_track.py song.mp3 --mode beats --beats-per-bar 4 --tempo-window 6 --tempo-hop 3
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-# Combined beat + onset clicks, tempo CSV, and BPM-over-time PNG plot
-./click_track.py recording.wav \
+The requirements file includes `librosa`, `matplotlib`, `numpy`, `scipy`, `sounddevice`, and `pytest`.
+
+## Quick start
+
+Analyze an audio file and write the default beat click track:
+
+```bash
+python clicktrack.py song.wav
+```
+
+Choose the click mode and output path:
+
+```bash
+python clicktrack.py song.wav \
   --mode both \
   --beats-per-bar 4 \
-  --tempo-csv tempo_beats.csv \
-  --plot-tempo tempo_plot.png \
-  -o recording_guide.wav
-
-# Pitch Estimation, MIDI & MusicXML (B♭ Clarinet Default +2 Semitones)
-# Export transposed melody (+2 semitones written B-flat clarinet) to MIDI and MusicXML
-./click_track.py solo.wav \
-  --mode onsets \
-  --fmin 146.83 \
-  --fmax 1046.50 \
-  --transpose-semitones 2 \
-  --midi solo_bb_clarinet.mid \
-  --musicxml solo_bb_clarinet.musicxml
-
-# Export at concert pitch (0 semitones)
-./click_track.py solo.wav --mode onsets --transpose-semitones 0 --midi solo_concert.mid
-
-# Test Tones & Colored Noise
-# Play a 440 Hz tuning tone for 3 seconds
-./click_track.py --play-tone 440 --tone-duration 3
-
-# Generate 5 seconds of reproducible pink noise
-./click_track.py --write-noise pink.wav --noise-type pink --noise-duration 5 --seed 42
-
-# Generate brown noise
-./click_track.py --write-noise brown.wav --noise-type brown --noise-duration 10
-
-# Interactive Trainer (clicktrack_game.py)
-# Run all 5 interactive rounds at 96 BPM
-./clicktrack_game.py --bpm 96 --rounds 5
-
-# Run non-interactively without audio playback (dry-run)
-./clicktrack_game.py --bpm 110 --rounds 5 --dry-run
-
-# Testing & CI
-# Run the unit test suite locally with pytest:
-pytest -v
-
-# GitHub Actions (.github/workflows/pytest.yml) runs 
-# pytest -v on pushes and pull requests in a headless environment 
-# (SDL_AUDIODRIVER=dummy, MPLBACKEND=Agg).
-
-
-# Flag / Argument,Script,Default,Description
-# filename,click_track.py,None,Input audio file path (required unless using a tone or noise option).
-"-o, --output",click_track.py,<stem>_<mode>_clicks.wav,Output click-track WAV file path.
---mode,click_track.py,beats,"Click/segmentation mode: beats, onsets, or both."
---beats-per-bar,click_track.py,4,Beats per measure for downbeat accenting and MusicXML meter.
---downbeat-freq,click_track.py,1600.0,Downbeat click synthesis frequency in Hz.
---beat-freq,click_track.py,1000.0,Regular beat click synthesis frequency in Hz.
---onset-freq,click_track.py,750.0,Onset click synthesis frequency in Hz.
---tempo-window,click_track.py,8.0,Sliding window duration in seconds for tempo tracking.
---tempo-hop,click_track.py,4.0,Hop interval in seconds between tempo windows.
---no-tempo-smooth,click_track.py,False,Disable 0.5x / 2.0x half/double-tempo smoothing across windows.
---fmin / --fmax,click_track.py,65.41 / 2093.0,Minimum and maximum fundamental frequency bounds in Hz for librosa.yin.
---transpose-semitones,click_track.py,2,Semitone shift for estimated melody notes (+2 for written B♭ clarinet; 0 for concert).
---export-style,click_track.py,melody,MIDI/MusicXML content mode: melody (pitch-quantized) or clicks.
---midi,click_track.py,None,Output path for Standard MIDI export (.mid).
---musicxml,click_track.py,None,Output path for MusicXML score export (.musicxml / .xml).
---tempo-csv,click_track.py,None,Output CSV path for windowed BPM and beat/downbeat/onset timestamps.
---plot-tempo,click_track.py,None,Output PNG path for the matplotlib BPM and event timeline chart.
---sr,click_track.py,None (44100 synth),Target sample rate in Hz.
---max-size,click_track.py,10,Filter-bank max_size passed to librosa.onset.onset_strength.
---play,click_track.py,False,Play the generated click track through sounddevice after writing.
---play-tone FREQ,click_track.py,None,"Play a sine tone at FREQ Hz and exit (--tone-duration sets length in seconds, default 2.0)."
---write-noise OUT,click_track.py,None,"Write synthesized noise WAV (--noise-type: white, pink, brown, blue, violet; --noise-duration, default 2.0; --seed)."
---write-sine OUT,click_track.py,None,Write a 5-second 440 Hz sine WAV file and exit.
---bpm,clicktrack_game.py,100.0,Base tempo in BPM for interactive rhythm and tempo rounds.
---rounds,clicktrack_game.py,5,Number of interactive rounds to run (1 to 5).
---dry-run,clicktrack_game.py,False,Run rounds without audio output or interactive prompts.
-
-# Usage Examples
-# Run tests: 
-make test
-# Generate sample WAV, MIDI, MusicXML, CSV, and plot artifacts: 
-make samples
-# Run trainer dry-run: 
-make game
-# Clean generated artifacts: 
-make clean
-# Create timestamped archive: 
-make dist
-# Inspect archive contents: 
-tar -tzf dist/clicktrack_*.tar.gz
-
-# python clicktrack.py song.wav \
-  --ardour-tempo-map song-tempo.mid \
-  --time-signature 4/4 \
-  --meter-change 9=3/4 \
-  --meter-change 17=7/8
-
-I've updated your uploaded `clicktrack.py` with an Ardour tempo-map export feature.
-
-**Download updated clicktrack.py⁠**
-
-Complete revised script · 41.6 KB
-
-### **What's added**
-
-- **Ardour tempo-map export:** Creates a tempo-only Standard MIDI file, without melody or click notes.
-- **Tempo changes:** Uses the existing windowed BPM analysis to generate MIDI tempo events.
-- **Time signatures:** Supports 4/4, 3/4, 6/8, 7/8, and other valid meters.
-- **Meter changes:** Specify changes at individual bar numbers.
-- **Existing MIDI export:** Now includes time-signature metadata as well.
-
-### **Example**
-
+  --output song-clicks.wav
 ```
+
+The supported modes are:
+
+| Mode | Result |
+| --- | --- |
+| `beats` | Clicks on the estimated beat grid |
+| `onsets` | Clicks on detected note onsets |
+| `both` | Combines beat and onset clicks |
+
+The default output filename is `<input_stem>_<mode>_clicks.wav`.
+
+## Tempo analysis and reports
+
+Tempo is estimated over overlapping windows. The defaults are an 8-second analysis window and a 4-second hop:
+
+```bash
+python clicktrack.py song.wav \
+  --tempo-window 8 \
+  --tempo-hop 4 \
+  --tempo-csv song-tempo.csv \
+  --plot-tempo song-tempo.png
+```
+
+Use `--no-tempo-smooth` to disable half/double-tempo folding. The CSV includes tempo-window records and timestamped beat, downbeat, and onset records. The PNG plots the windowed BPM estimates and event timeline.
+
+## Ardour tempo map
+
+Create a tempo-only MIDI file for Ardour:
+
+```bash
+python clicktrack.py song.wav \
+  --ardour-tempo-map song-tempo.mid \
+  --time-signature 4/4
+```
+
+Add meter changes by bar number. The following example starts in 4/4, changes to 3/4 at bar 9, then to 7/8 at bar 17:
+
+```bash
 python clicktrack.py song.wav \
   --ardour-tempo-map song-tempo.mid \
   --time-signature 4/4 \
@@ -144,30 +106,199 @@ python clicktrack.py song.wav \
   --meter-change 17=7/8
 ```
 
-This creates a tempo map with:
+Meter changes are repeatable and must begin at bar 2 or later. Use `--time-signature` to set the meter at bar 1.
 
-| Bar       | Time signature |
-| --------- | -------------- |
-| 1–8       | 4/4            |
-| 9–16      | 3/4            |
-| 17 onward | 7/8            |
+### Import into Ardour
 
-### **Import into Ardour**
-
-1. Open your Ardour session.
+1. Open the Ardour session.
 2. Choose **Session → Import**.
-3. Select the generated `song-tempo.mid`.
-4. Enable **Use MIDI Tempo Map** during import.
+3. Select the generated `song-tempo.mid` file.
+4. Enable **Use MIDI Tempo Map** in the import options.
 
-Ardour should import the tempo and meter events into its session tempo map.
+The Ardour export contains tempo and time-signature events only; it does not contain melody or click notes. The ordinary `--midi` export can include notes as well as tempo and meter metadata.
 
-### **Testing and limitations**
+### Tempo-map behavior and limitations
 
-- Python syntax check: passed.
-- MIDI tempo-event encoding: passed.
-- MIDI time-signature encoding: passed.
-- Full audio-processing run: not tested here because this environment lacks the `sounddevice` dependency.
+- Tempo changes are derived from the existing windowed BPM analysis. They are not guaranteed to identify every instantaneous tempo change or beat-level tempo fluctuation.
+- The analysis window and hop determine the temporal granularity. Smaller hops create more frequent estimates but may also produce noisier results.
+- Meter changes are supplied explicitly by bar number; the program does not automatically infer changing time signatures.
+- `--beats-per-bar` controls audio click-track downbeat accents. It is separate from `--time-signature` and `--meter-change`, which describe MIDI/Ardour export meter metadata. If the audio click track itself crosses a meter change, its accent pattern will not automatically follow the exported meter map.
 
-One important distinction: tempo changes are estimated from overlapping analysis windows (4-second steps by default), while meter changes are explicitly specified by bar number. The existing audio click accents still use the fixed `--beats-per-bar` setting.
+## MIDI and MusicXML
 
-**The updated file is available above, but I haven't committed it to GitHub.**
+Export estimated melody notes to MIDI and MusicXML:
+
+```bash
+python clicktrack.py solo.wav \
+  --mode onsets \
+  --midi solo.mid \
+  --musicxml solo.musicxml
+```
+
+The default export style is `melody`. It estimates pitch with `librosa.yin` and quantizes notes across detected boundaries.
+
+For click-event MIDI/MusicXML instead:
+
+```bash
+python clicktrack.py song.wav \
+  --mode both \
+  --export-style clicks \
+  --midi song-clicks.mid \
+  --musicxml song-clicks.musicxml
+```
+
+Transpose estimated melody notes by semitones with `--transpose-semitones`. The default is `2` (written B♭ clarinet); use `0` for concert pitch:
+
+```bash
+python clicktrack.py clarinet.wav \
+  --transpose-semitones 0 \
+  --midi clarinet-concert.mid
+```
+
+Pitch estimation bounds can be adjusted with `--fmin` and `--fmax` (Hz).
+
+## Download audio with yt-dlp
+
+Audio downloading is an optional, separate step; **yt-dlp is not required by clicktrack itself**. Install it and make sure FFmpeg is available:
+
+```bash
+pip install yt-dlp
+```
+
+For example, download and convert the linked Queen recording to WAV:
+
+```bash
+yt-dlp \
+  --extract-audio \
+  --audio-format wav \
+  --audio-quality 0 \
+  --output "queen.%(ext)s" \
+  "https://www.youtube.com/watch?v=fJ9rUzIMcZQ"
+```
+
+Then analyze the downloaded file and create an Ardour tempo map:
+
+```bash
+python clicktrack.py queen.wav \
+  --mode beats \
+  --tempo-window 8 \
+  --tempo-hop 2 \
+  --tempo-csv queen-tempo.csv \
+  --plot-tempo queen-tempo.png \
+  --ardour-tempo-map queen-ardour-tempo.mid \
+  --time-signature 4/4
+```
+
+Use downloaded audio only when you have the rights or permission to do so, and follow the applicable platform terms.
+
+## Tone and noise utilities
+
+Play a 440 Hz tuning tone for three seconds:
+
+```bash
+python clicktrack.py --play-tone 440 --tone-duration 3
+```
+
+Write five seconds of reproducible pink noise:
+
+```bash
+python clicktrack.py --write-noise pink.wav \
+  --noise-type pink \
+  --noise-duration 5 \
+  --seed 42
+```
+
+Supported noise colors are `white`, `pink`, `brown`, `blue`, and `violet`.
+
+Write a five-second 440 Hz sine-wave WAV:
+
+```bash
+python clicktrack.py --write-sine tuning.wav
+```
+
+Use `--play` with an audio-analysis command to play the generated click track after writing it.
+
+## Interactive rhythm trainer
+
+Run all five trainer lessons:
+
+```bash
+python clicktrack_game.py --bpm 96 --rounds 5
+```
+
+Run the trainer in non-interactive dry-run mode (useful for basic CI checks):
+
+```bash
+python clicktrack_game.py --bpm 110 --rounds 5 --dry-run
+```
+
+The lessons cover:
+
+1. Recognizing 3/4 versus 4/4 downbeat patterns.
+2. Identifying half-time and double-time BPM readings.
+3. Tapping along to a four-beat click.
+4. Hearing concert pitch versus written B♭ clarinet pitch.
+5. Comparing steady beat clicks with note-onset clicks.
+
+## Command-line options
+
+Run the built-in help for the full option list:
+
+```bash
+python clicktrack.py --help
+python clicktrack_game.py --help
+```
+
+| Option | Description |
+| --- | --- |
+| `input file` | Optional input audio path; required for audio analysis. |
+| `-o, --output` | Output click-track WAV path. |
+| `--mode` | `beats`, `onsets`, or `both`. |
+| `--beats-per-bar` | Number of beats per bar for audio click accents (default: 4). |
+| `--tempo-window` | Tempo-analysis window in seconds (default: 8). |
+| `--tempo-hop` | Step between tempo windows in seconds (default: 4). |
+| `--no-tempo-smooth` | Disable half/double-tempo smoothing. |
+| `--tempo-csv` | Write tempo and beat/onset data to CSV. |
+| `--plot-tempo` | Write the tempo/event timeline PNG. |
+| `--ardour-tempo-map` | Write a tempo-only MIDI map for Ardour. |
+| `--time-signature` | Initial MIDI/Ardour meter at bar 1 (default: 4/4). |
+| `--meter-change` | Repeatable `BAR=NUM/DEN` meter change. |
+| `--midi` | Write a Standard MIDI file. |
+| `--musicxml` | Write a MusicXML score. |
+| `--export-style` | MIDI/MusicXML content: `melody` or `clicks`. |
+| `--transpose-semitones` | Semitone transposition for estimated melody notes (default: +2). |
+| `--fmin`, `--fmax` | Pitch-estimation frequency bounds in Hz. |
+| `--play` | Play the generated click track after writing. |
+| `--play-tone` | Play a sine test tone and exit. |
+| `--write-noise` | Write a synthesized noise WAV and exit. |
+| `--write-sine` | Write a five-second 440 Hz sine WAV and exit. |
+| `--sr` | Target sample rate. |
+| `--max-size` | Filter-bank max size for onset-strength calculation. |
+
+## Tests
+
+Run the test suite with:
+
+```bash
+pytest -v
+```
+
+Or use the Makefile test target:
+
+```bash
+make test
+```
+
+## Repository layout
+
+```text
+.
+├── clicktrack.py          # Audio analysis, click generation, MIDI/MusicXML and Ardour exports
+├── clicktrack_game.py     # Interactive rhythm trainer
+├── test_clicktrack.py     # Unit tests
+├── requirements.txt       # Python dependencies
+├── Makefile               # Test and project utility targets
+├── examples/              # Example assets and workflows
+└── .github/               # GitHub configuration and workflows
+```
+
