@@ -8,3 +8,5 @@ yt-dlp -x --audio-format wav \
   --ardour-tempo-map queen-ardour-tempo.mid \
   --tempo-csv queen-tempo.csv \
   --plot-tempo queen-tempo.png
+
+rm queen.wav
