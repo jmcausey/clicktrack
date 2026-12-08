@@ -18,6 +18,17 @@ The repository also includes an interactive rhythm trainer.
 - **Signal utilities** — play a sine test tone, write a sine-wave WAV, or synthesize white, pink, brown, blue, and violet noise.
 - **Interactive trainer** — `clicktrack_game.py` provides lessons on meter, tempo folding, tap timing, B♭ clarinet transposition, and beat-versus-onset clicks.
 
+## Code layout
+
+The top-level `clicktrack*.py` files are intentionally small compatibility launchers. The implementation lives in `clicktrack_app/`:
+
+- `audio.py` — audio analysis, tempo tracking, click generation, and audio/MIDI/MusicXML/Ardour exports.
+- `game.py` — interactive rhythm-training lessons.
+- `lab.py` — MIDI pattern model, transforms, rendering, and lab CLI.
+- `editor.py` — optional PySide6 piano-roll GUI.
+
+Tests live in `tests/` and are run with `pytest` or `make test`. Existing commands such as `python clicktrack.py`, `python clicktrack_game.py`, and `python clicktrack_lab.py` remain supported.
+
 ## Requirements
 
 - Python 3.10 or newer

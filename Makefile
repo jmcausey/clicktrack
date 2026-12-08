@@ -4,7 +4,7 @@ BUILD_DIR ?= build/samples
 DIST_DIR ?= dist
 TIMESTAMP ?= $(shell date +%Y%m%d_%H%M%S)
 DIST_ARCHIVE ?= $(DIST_DIR)/clicktrack_$(TIMESTAMP).tar.gz
-DIST_FILES := clicktrack.py clicktrack_game.py clicktrack_test.py README.md requirements.txt
+DIST_FILES := clicktrack.py clicktrack_game.py clicktrack_lab.py clicktrack_editor.py clicktrack_app tests README.md requirements.txt Makefile
 
 SAMPLE_TONE ?= $(BUILD_DIR)/sample_440hz.wav
 SAMPLE_NOISE ?= $(BUILD_DIR)/sample_pink.wav
@@ -42,7 +42,7 @@ samples:
 		--plot-tempo $(SAMPLE_PLOT)
 
 game:
-	$(PYTHON) clicktrackgame.py --bpm 100 --sr 22050 --rounds 5 --dry-run
+	$(PYTHON) clicktrack_game.py --bpm 100 --sr 22050 --rounds 5 --dry-run
 
 dist:
 	mkdir -p $(DIST_DIR)

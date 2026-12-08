@@ -1,4 +1,4 @@
-"""Unit tests for click_track.py and clicktrack_game.py."""
+"""Unit tests for clicktrack.py and clicktrack_game.py."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import numpy as np
 from scipy.io.wavfile import write
 import pytest
 
-import click_track as ct
+import clicktrack as ct
 import clicktrack_game as ctg
 
 
