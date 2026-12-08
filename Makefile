@@ -2,11 +2,12 @@ PYTHON ?= python3
 PIP ?= $(PYTHON) -m pip
 BUILD_DIR ?= build/samples
 
-.PHONY: help install install-gui test samples game clean
+.PHONY: help install install-gui install-zsh-completions test samples game clean
 
 help:
 	@echo "make install      Install ClickTrack and test dependencies"
 	@echo "make install-gui  Install the optional PySide6 piano-roll editor"
+	@echo "make install-zsh-completions  Install Zsh command completions"
 	@echo "make test         Run the test suite"
 	@echo "make samples      Generate example audio and MIDI outputs"
 	@echo "make game         Run the rhythm trainer in dry-run mode"
@@ -17,6 +18,12 @@ install:
 
 install-gui:
 	$(PIP) install -e ".[gui]"
+
+install-zsh-completions:
+	@command -v zsh >/dev/null || { echo "zsh is required to install completions" >&2; exit 1; }
+	@mkdir -p "${ZSH_COMPLETION_DIR:-$(HOME)/.zsh/completions}"
+	@install -m 0644 completions/_clicktrack "${ZSH_COMPLETION_DIR:-$(HOME)/.zsh/completions}/_clicktrack"
+	@echo "Installed _clicktrack. Ensure the completion directory is in fpath before compinit."
 
 test:
 	$(PYTHON) -m pytest -v
