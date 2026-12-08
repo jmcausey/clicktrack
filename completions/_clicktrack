@@ -5,41 +5,43 @@
 
 _clicktrack_audio() {
   _arguments -s -S \
-    '(-o --output)'{-o,--output}'[write click track to this file]:output file:_files' \
-    '--midi[write MIDI export]:MIDI file:_files -g "*.mid *.midi"' \
-    '--musicxml[write MusicXML export]:MusicXML file:_files -g "*.musicxml *.xml"' \
-    '--tempo-csv[write tempo and event CSV]:CSV file:_files -g "*.csv"' \
-    '--plot-tempo[write tempo timeline plot]:PNG file:_files -g "*.png"' \
-    '--ardour-tempo-map[write tempo and meter MIDI map for Ardour]:MIDI file:_files -g "*.mid *.midi"' \
-    '--time-signature[initial MIDI time signature]:time signature:(4/4 3/4 2/4 6/8 7/8 5/4)' \
-    '*--meter-change[set a meter change at a bar, e.g. 9=3/4]:bar=meter:' \
+    '(-h --help)'{-h,--help}'[show audio command help]' \
+    '(-o --output)'{-o,--output}'[write generated click track]:output WAV:_files -g "*.wav"' \
+    '--midi[write Standard MIDI export]:MIDI output:_files -g "*.mid *.midi"' \
+    '--musicxml[write MusicXML score]:MusicXML output:_files -g "*.musicxml *.xml"' \
+    '--tempo-csv[write tempo and beat event CSV]:CSV output:_files -g "*.csv"' \
+    '--plot-tempo[write tempo timeline plot]:PNG output:_files -g "*.png"' \
+    '--ardour-tempo-map[write tempo and meter MIDI map for Ardour]:Ardour MIDI output:_files -g "*.mid *.midi"' \
+    '--time-signature[initial export meter at bar 1]:meter:(4/4 3/4 2/4 2/2 5/4 6/4 3/8 6/8 7/8 9/8 12/8)' \
+    '*--meter-change[add a meter change (BAR=NUM/DEN); repeatable]:bar and meter: ' \
     '--no-tempo-smooth[disable half/double-time tempo smoothing]' \
-    '--transpose-semitones[transpose exported melody]:semitones:' \
-    '--export-style[choose MIDI export content]:style:(melody clicks)' \
+    '--transpose-semitones[transpose estimated melody notes]:semitones:' \
+    '--export-style[choose MIDI and MusicXML note content]:style:(melody clicks)' \
     '--fmin[minimum pitch frequency in Hz]:frequency:' \
     '--fmax[maximum pitch frequency in Hz]:frequency:' \
     '--mode[click generation mode]:mode:(beats onsets both)' \
-    '--beats-per-bar[number of beats in each bar]:beats:' \
-    '--downbeat-freq[downbeat click frequency]:frequency:' \
-    '--beat-freq[regular beat click frequency]:frequency:' \
-    '--onset-freq[onset click frequency]:frequency:' \
+    '--beats-per-bar[number of beats per bar for click accents]:beats:' \
+    '--downbeat-freq[downbeat click frequency in Hz]:frequency:' \
+    '--beat-freq[regular beat click frequency in Hz]:frequency:' \
+    '--onset-freq[onset click frequency in Hz]:frequency:' \
     '--tempo-window[tempo analysis window in seconds]:seconds:' \
-    '--tempo-hop[tempo analysis hop in seconds]:seconds:' \
-    '--sr[sample rate]:Hz:' \
-    '--max-size[maximum input audio size]:size:' \
-    '--play[play generated click track]' \
-    '--play-tone[play a sine test tone]:frequency:' \
-    '--tone-duration[test tone duration in seconds]:seconds:' \
-    '--noise-type[noise color]:type:(white pink brown blue violet)' \
-    '--noise-duration[noise duration in seconds]:seconds:' \
-    '--seed[random seed]:integer:' \
-    '--write-noise[write noise WAV file]:WAV file:_files -g "*.wav"' \
-    '--write-sine[write sine-wave WAV file]:WAV file:_files -g "*.wav"' \
-    '*:input audio file:_files -g "*.(wav|mp3|flac|ogg|m4a|aiff|aif)"'
+    '--tempo-hop[tempo analysis step in seconds]:seconds:' \
+    '--sr[target sample rate in Hz]:sample rate:' \
+    '--max-size[librosa onset-strength filter-bank max_size]:size:' \
+    '--play[play generated click track after writing]' \
+    '--play-tone[play a sine test tone and exit]:frequency in Hz:' \
+    '--tone-duration[sine test tone duration in seconds]:seconds:' \
+    '--noise-type[noise color for synthesized noise]:noise type:(white pink brown blue violet)' \
+    '--noise-duration[synthesized noise duration in seconds]:seconds:' \
+    '--seed[random seed for reproducible noise]:integer:' \
+    '--write-noise[write synthesized noise WAV and exit]:noise WAV output:_files -g "*.wav"' \
+    '--write-sine[write sine-wave WAV and exit]:sine WAV output:_files -g "*.wav"' \
+    '1:input audio file:_files -g "*.(wav|mp3|flac|ogg|m4a|aiff|aif)"'
 }
 
 _clicktrack_game() {
   _arguments -s \
+    '(-h --help)'{-h,--help}'[show rhythm trainer help]' \
     '--bpm[tempo in beats per minute]:BPM:' \
     '--sr[audio sample rate]:Hz:' \
     '--rounds[number of lesson rounds (1-5)]:rounds:(1 2 3 4 5)' \
@@ -65,7 +67,8 @@ _clicktrack_lab() {
       case $words[2] in
         create)
           _arguments -s \
-            '(-o --out)'{ -o,--out}'[output project path]:project file:_files -g "*.ctpattern"' \
+            '(-h --help)'{-h,--help}'[show create help]' \
+            '(-o --out)'{-o,--out}'[output project path]:project file:_files -g "*.ctpattern"' \
             '--midi[also export MIDI]:MIDI file:_files -g "*.mid *.midi"' \
             '--wav[render WAV preview]:WAV file:_files -g "*.wav"' \
             '--plot[write piano-roll plot]:PNG file:_files -g "*.png"' \
@@ -73,7 +76,7 @@ _clicktrack_lab() {
             '--bpm[project tempo]:BPM:' \
             '--meter[time signature]:meter:(4/4 3/4 2/4 6/8 7/8 5/4)' \
             '--bars[number of bars]:bars:' \
-            '--density[pattern density]:density:' \
+            '--density[pattern density]:pattern density:' \
             '--subdivision[steps per beat]:subdivision:(1 2 4 8)' \
             '--style[groove style]:style:(rock four-on-floor breakbeat sparse random)' \
             '--seed[random seed]:integer:' \
@@ -81,6 +84,7 @@ _clicktrack_lab() {
           ;;
         transform)
           _arguments -s \
+            '(-h --help)'{-h,--help}'[show transform help]' \
             '1:project file:_files -g "*.ctpattern"' \
             '--out[output project path]:project file:_files -g "*.ctpattern"' \
             '--operation[transformation]:operation:(transpose quantize humanize swing reverse mutate)' \
@@ -93,18 +97,21 @@ _clicktrack_lab() {
           ;;
         show)
           _arguments -s \
+            '(-h --help)'{-h,--help}'[show show help]' \
             '1:project file:_files -g "*.ctpattern"' \
             '--plot[write piano-roll plot]:PNG file:_files -g "*.png"' \
             '--show[display piano roll]'
           ;;
         edit)
           _arguments -s \
+            '(-h --help)'{-h,--help}'[show edit help]' \
             '1:project file:_files -g "*.ctpattern"' \
             '--out[save edited project to]:project file:_files -g "*.ctpattern"' \
             '--midi[export MIDI on save]:MIDI file:_files -g "*.mid *.midi"'
           ;;
         export)
           _arguments -s \
+            '(-h --help)'{-h,--help}'[show export help]' \
             '1:project file:_files -g "*.ctpattern"' \
             '--midi[write MIDI export]:MIDI file:_files -g "*.mid *.midi"' \
             '--wav[render WAV preview]:WAV file:_files -g "*.wav"' \
@@ -116,14 +123,15 @@ _clicktrack_lab() {
   esac
 }
 
-_clicktrack_lab_nested() {
+_clicktrack_nested() {
+  local handler="$1"
   local -a saved_words
   local saved_current
   saved_words=("${words[@]}")
   saved_current=$CURRENT
   words=("${words[1]}" "${words[3,-1]}")
   (( CURRENT-- ))
-  _clicktrack_lab
+  "$handler"
   words=("${saved_words[@]}")
   CURRENT=$saved_current
 }
@@ -139,35 +147,11 @@ _clicktrack() {
   fi
 
   case $words[2] in
-    audio) _clicktrack_audio_nested ;;
-    game)  _clicktrack_game_nested ;;
-    lab)   _clicktrack_lab_nested ;;
+    audio) _clicktrack_nested _clicktrack_audio ;;
+    game)  _clicktrack_nested _clicktrack_game ;;
+    lab)   _clicktrack_nested _clicktrack_lab ;;
     *)     _message 'command: audio, game, or lab' ;;
   esac
-}
-
-_clicktrack_audio_nested() {
-  local -a saved_words
-  local saved_current
-  saved_words=("${words[@]}")
-  saved_current=$CURRENT
-  words=("${words[1]}" "${words[3,-1]}")
-  (( CURRENT-- ))
-  _clicktrack_audio
-  words=("${saved_words[@]}")
-  CURRENT=$saved_current
-}
-
-_clicktrack_game_nested() {
-  local -a saved_words
-  local saved_current
-  saved_words=("${words[@]}")
-  saved_current=$CURRENT
-  words=("${words[1]}" "${words[3,-1]}")
-  (( CURRENT-- ))
-  _clicktrack_game
-  words=("${saved_words[@]}")
-  CURRENT=$saved_current
 }
 
 compdef _clicktrack clicktrack
