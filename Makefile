@@ -1,6 +1,7 @@
 PYTHON ?= python3
 PIP ?= $(PYTHON) -m pip
 BUILD_DIR ?= build/samples
+ZSH_COMPLETION_DIR ?= $(HOME)/.zsh/completions
 
 .PHONY: help install install-gui install-zsh-completions test samples game clean
 
@@ -21,8 +22,8 @@ install-gui:
 
 install-zsh-completions:
 	@command -v zsh >/dev/null || { echo "zsh is required to install completions" >&2; exit 1; }
-	@mkdir -p "${ZSH_COMPLETION_DIR:-$(HOME)/.zsh/completions}"
-	@install -m 0644 completions/_clicktrack "${ZSH_COMPLETION_DIR:-$(HOME)/.zsh/completions}/_clicktrack"
+	@mkdir -p "$(ZSH_COMPLETION_DIR)"
+	@install -m 0644 completions/_clicktrack "$(ZSH_COMPLETION_DIR)/_clicktrack"
 	@echo "Installed _clicktrack. Ensure the completion directory is in fpath before compinit."
 
 test:
