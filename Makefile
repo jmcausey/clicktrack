@@ -4,7 +4,7 @@ BUILD_DIR ?= build/samples
 DIST_DIR ?= dist
 TIMESTAMP ?= $(shell date +%Y%m%d_%H%M%S)
 DIST_ARCHIVE ?= $(DIST_DIR)/clicktrack_$(TIMESTAMP).tar.gz
-DIST_FILES := click_track.py clicktrack_game.py test_click_track.py README.md requirements.txt
+DIST_FILES := clicktrack.py clicktrack_game.py clicktrack_test.py README.md requirements.txt
 
 SAMPLE_TONE ?= $(BUILD_DIR)/sample_440hz.wav
 SAMPLE_NOISE ?= $(BUILD_DIR)/sample_pink.wav
@@ -29,9 +29,9 @@ test:
 
 samples:
 	mkdir -p $(BUILD_DIR)
-	$(PYTHON) click_track.py --write-sine $(SAMPLE_TONE) --sr 22050
-	$(PYTHON) click_track.py --write-noise $(SAMPLE_NOISE) --noise-type pink --noise-duration 2.0 --sr 22050 --seed 42
-	$(PYTHON) click_track.py $(SAMPLE_TONE) \
+	$(PYTHON) clicktrack.py --write-sine $(SAMPLE_TONE) --sr 22050
+	$(PYTHON) clicktrack.py --write-noise $(SAMPLE_NOISE) --noise-type pink --noise-duration 2.0 --sr 22050 --seed 42
+	$(PYTHON) clicktrack.py $(SAMPLE_TONE) \
 		-o $(SAMPLE_CLICKS) \
 		--mode both \
 		--beats-per-bar 4 \
@@ -42,7 +42,7 @@ samples:
 		--plot-tempo $(SAMPLE_PLOT)
 
 game:
-	$(PYTHON) clicktrack_game.py --bpm 100 --sr 22050 --rounds 5 --dry-run
+	$(PYTHON) clicktrackgame.py --bpm 100 --sr 22050 --rounds 5 --dry-run
 
 dist:
 	mkdir -p $(DIST_DIR)
