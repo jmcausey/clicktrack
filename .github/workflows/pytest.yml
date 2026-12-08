@@ -1,4 +1,4 @@
-name: pytest
+name: tests
 
 on:
   push:
@@ -9,33 +9,25 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
     env:
       MPLBACKEND: Agg
       SDL_AUDIODRIVER: dummy
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-          cache: "pip"
-
+          python-version: ${{ matrix.python-version }}
+          cache: pip
       - name: Install system audio libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libsndfile1 ffmpeg
-
-      - name: Install Python dependencies
+      - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then
-            pip install -r requirements.txt
-          else
-            pip install librosa matplotlib numpy scipy sounddevice pytest
-          fi
-
-      - name: Run pytest
-        run: pytest -v
+          python -m pip install -e ".[dev]"
+      - name: Run tests
+        run: python -m pytest -v
