@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from clicktrack_lab import Note, Pattern, generate_pattern, load_pattern, transform, write_midi
+from clicktrack.lab import Note, Pattern, generate_pattern, load_pattern, transform, write_midi
 
 
 def test_pattern_round_trip(tmp_path):
@@ -67,7 +67,7 @@ def test_midi_import_round_trip(tmp_path):
 
 def test_multitrack_midi_export(tmp_path):
     import struct
-    from clicktrack_lab import Note, Pattern, write_midi
+    from clicktrack.lab import Note, Pattern, write_midi
     p = Pattern(name="Tracks", bpm=120, numerator=4, denominator=4, bars=1,
                 notes=[Note(0, .5, 36, 100, 9), Note(1, .5, 60, 90, 0), Note(2, .5, 48, 85, 1)])
     out = tmp_path / "tracks.mid"

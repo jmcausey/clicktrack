@@ -11,8 +11,8 @@ import numpy as np
 from scipy.io.wavfile import write
 import pytest
 
-import clicktrack as ct
-import clicktrack_game as ctg
+import clicktrack.audio as ct
+import clicktrack.game as ctg
 
 
 @pytest.fixture()
