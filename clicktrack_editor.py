@@ -41,9 +41,50 @@ class PianoRoll(QWidget):
         self.drag_mode = None
         self.drag_origin = None
         self.before_drag = None
+        self.undo_stack: list[list[Note]] = []
+        self.redo_stack: list[list[Note]] = []
+        self.history_limit = 100
         self.clipboard: list[Note] = []
         self.low_pitch, self.high_pitch = self._pitch_range()
         self.setFocusPolicy(Qt.StrongFocus)
+
+    def _commit_edit(self, before):
+        """Record the pre-edit note state as one undoable operation."""
+        if before is None or before == self.pattern.notes:
+            return
+        self.undo_stack.append(copy.deepcopy(before))
+        if len(self.undo_stack) > self.history_limit:
+            del self.undo_stack[0]
+        self.redo_stack.clear()
+        self.before_drag = None
+
+    def undo(self):
+        if not self.undo_stack:
+            return False
+        self.redo_stack.append(copy.deepcopy(self.pattern.notes))
+        self.pattern.notes = copy.deepcopy(self.undo_stack.pop())
+        self.selected = None
+        self.before_drag = None
+        self.drag_origin = None
+        self.drag_mode = None
+        self.update()
+        self.changed.emit()
+        return True
+
+    def redo(self):
+        if not self.redo_stack:
+            return False
+        self.undo_stack.append(copy.deepcopy(self.pattern.notes))
+        self.pattern.notes = copy.deepcopy(self.redo_stack.pop())
+        if len(self.undo_stack) > self.history_limit:
+            del self.undo_stack[0]
+        self.selected = None
+        self.before_drag = None
+        self.drag_origin = None
+        self.drag_mode = None
+        self.update()
+        self.changed.emit()
+        return True
 
     def _pitch_range(self):
         pitches = [n.pitch for n in self.pattern.notes if n.channel == self.active_channel]
@@ -148,8 +189,9 @@ class PianoRoll(QWidget):
         if e.button()==Qt.RightButton:
             n,_=self._hit_note(e.position())
             if n:
-                self.before_drag=copy.deepcopy(self.pattern.notes)
-                self.pattern.notes.remove(n); self.selected=None; self.changed.emit(); self.update()
+                before=copy.deepcopy(self.pattern.notes)
+                self.pattern.notes.remove(n); self.selected=None
+                self._commit_edit(before); self.changed.emit(); self.update()
             return
         if e.button()!=Qt.LeftButton: return
         # Velocity lane click adjusts nearest note's velocity
@@ -158,10 +200,11 @@ class PianoRoll(QWidget):
             if candidates:
                 beat=max(0,(e.position().x()-x0)/self._beat_width())
                 n=min(candidates,key=lambda z:abs(z.start+z.duration/2-beat))
-                self.before_drag=copy.deepcopy(self.pattern.notes)
+                before=copy.deepcopy(self.pattern.notes)
                 vh=vel_h-25; top=y0+ph+18
                 n.velocity=max(1,min(127,round(127*(top+vh-e.position().y())/vh)))
-                self.selected=n; self.changed.emit(); self.update()
+                self.selected=n
+                self._commit_edit(before); self.changed.emit(); self.update()
             return
         n,mode=self._hit_note(e.position())
         if n:
@@ -176,6 +219,7 @@ class PianoRoll(QWidget):
                 self.before_drag=copy.deepcopy(self.pattern.notes)
                 n=Note(beat,self.snap,pitch,90,self.active_channel)
                 self.pattern.notes.append(n); self.selected=n; self.drag_mode="new"
+                self.drag_origin=(x,y,n.start,n.duration,n.pitch)
                 self.pattern.notes.sort(key=lambda z:(z.start,z.pitch))
                 self.changed.emit()
         self.update()
@@ -194,17 +238,30 @@ class PianoRoll(QWidget):
 
     def mouseReleaseEvent(self,e):
         if self.drag_origin:
-            self.drag_origin=None; self.drag_mode=None; self.pattern.notes.sort(key=lambda n:(n.start,n.pitch)); self.changed.emit(); self.update()
+            self.drag_origin=None
+            self.drag_mode=None
+            self.pattern.notes.sort(key=lambda n:(n.start,n.pitch))
+            self._commit_edit(self.before_drag)
+            self.changed.emit()
+            self.update()
 
     def keyPressEvent(self,e):
         if e.key()==Qt.Key_Delete and self.selected:
-            self.pattern.notes.remove(self.selected); self.selected=None; self.changed.emit(); self.update()
+            before=copy.deepcopy(self.pattern.notes)
+            self.pattern.notes.remove(self.selected); self.selected=None
+            self._commit_edit(before); self.changed.emit(); self.update()
         elif e.matches(QKeySequence.Copy) and self.selected:
             self.clipboard=[copy.deepcopy(self.selected)]
         elif e.matches(QKeySequence.Paste) and self.clipboard:
+            before=copy.deepcopy(self.pattern.notes)
             for n in self.clipboard:
                 q=copy.deepcopy(n); q.start=min(self.pattern.length_beats-self.snap,q.start+self.snap); self.pattern.notes.append(q); self.selected=q
-            self.pattern.notes.sort(key=lambda n:(n.start,n.pitch)); self.changed.emit(); self.update()
+            self.pattern.notes.sort(key=lambda n:(n.start,n.pitch))
+            self._commit_edit(before); self.changed.emit(); self.update()
+        elif e.matches(QKeySequence.Undo):
+            self.undo()
+        elif e.matches(QKeySequence.Redo):
+            self.redo()
         elif e.key()==Qt.Key_Escape: self.selected=None; self.update()
 
 class Editor(QMainWindow):
@@ -220,7 +277,7 @@ class Editor(QMainWindow):
         self.setWindowTitle(f"ClickTrack MIDI Lab — {self.pattern.name}"); self.resize(1320,800)
         root=QWidget(); layout=QVBoxLayout(root); tools=QHBoxLayout()
         self.status=QLabel("Ready")
-        for label,fn in [("Save",self.save), ("Undo",self.undo), ("Export MIDI",self.export_midi)]:
+        for label,fn in [("Save",self.save), ("Undo",self.undo), ("Redo",self.redo), ("Export MIDI",self.export_midi)]:
             b=QPushButton(label); b.clicked.connect(fn); tools.addWidget(b)
         self.play_button=QPushButton("▶ Play"); self.play_button.clicked.connect(self.play); tools.addWidget(self.play_button)
         self.stop_button=QPushButton("■ Stop"); self.stop_button.clicked.connect(self.stop); tools.addWidget(self.stop_button)
@@ -236,6 +293,7 @@ class Editor(QMainWindow):
         helptext.setWordWrap(True); layout.addWidget(helptext); layout.addWidget(self.status); self.setCentralWidget(root)
         save_action=QAction("Save",self); save_action.setShortcut("Ctrl+S"); save_action.triggered.connect(self.save); self.addAction(save_action)
         undo_action=QAction("Undo",self); undo_action.setShortcut("Ctrl+Z"); undo_action.triggered.connect(self.undo); self.addAction(undo_action)
+        redo_action=QAction("Redo",self); redo_action.setShortcuts([QKeySequence("Ctrl+Y"), QKeySequence("Ctrl+Shift+Z")]); redo_action.triggered.connect(self.redo); self.addAction(redo_action)
         play_action=QAction("Play/Stop",self); play_action.setShortcut(Qt.Key_Space); play_action.triggered.connect(self.toggle_play); self.addAction(play_action)
         self.roll.set_snap(0.25)
         self.refresh_tracks()
@@ -278,10 +336,18 @@ class Editor(QMainWindow):
         try: self.pattern.validate(); self.pattern.save(self.output); self.dirty=False; self.status.setText(f"Saved {self.output}")
         except Exception as exc: QMessageBox.critical(self,"Save failed",str(exc))
     def undo(self):
-        if self.roll.before_drag is not None:
-            self.pattern.notes=copy.deepcopy(self.roll.before_drag); self.roll.before_drag=None
-            self.roll.selected=None; self.mark_dirty(); self.roll.update(); self.refresh_tracks()
-        else: self.status.setText("No edit snapshot available to undo")
+        if self.roll.undo():
+            self.mark_dirty()
+            self.refresh_tracks()
+        else:
+            self.status.setText("Nothing to undo")
+
+    def redo(self):
+        if self.roll.redo():
+            self.mark_dirty()
+            self.refresh_tracks()
+        else:
+            self.status.setText("Nothing to redo")
     def export_midi(self):
         path,_=QFileDialog.getSaveFileName(self,"Export multitrack MIDI",str(self.project.with_suffix('.mid')),"MIDI files (*.mid)")
         if path:
