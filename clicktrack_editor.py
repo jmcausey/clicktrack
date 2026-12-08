@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
-"""Compatibility import for the optional Qt piano-roll editor."""
-from clicktrack_app.editor import *  # noqa: F401,F403
-from clicktrack_app.editor import launch_editor
+"""Compatibility import alias for the optional Qt piano-roll editor."""
+import sys
+from clicktrack_app import editor as _implementation
+
+sys.modules[__name__] = _implementation
