@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Compatibility launcher for the interactive rhythm trainer."""
-from clicktrack_app.game import *  # noqa: F401,F403
-from clicktrack_app.game import main
+"""Compatibility launcher and import alias for the rhythm trainer."""
+import sys
+from clicktrack_app import game as _implementation
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_implementation.main())
+sys.modules[__name__] = _implementation
