@@ -185,7 +185,21 @@ Install the development extra and run:
     python -m pip install -e ".[dev]"
     python -m pytest -v
 
-The Makefile provides make install, make install-gui, make test, make samples, and make game.
+The Makefile provides make install, make install-gui, make install-zsh-completions, make test, make samples, and make game.
+
+### Zsh completions
+
+The repository includes completions for `clicktrack` and its standalone `clicktrack-audio`, `clicktrack-game`, and `clicktrack-lab` commands. Install them with:
+
+    make install-zsh-completions
+
+The default install location is `~/.zsh/completions/_clicktrack`. Ensure this directory is on `fpath` before `compinit` in `~/.zshrc`:
+
+    fpath=(~/.zsh/completions $fpath)
+    autoload -Uz compinit
+    compinit
+
+Restart the shell or run `source ~/.zshrc`. To install somewhere else, set `ZSH_COMPLETION_DIR`, for example `make install-zsh-completions ZSH_COMPLETION_DIR=~/.local/share/zsh/site-functions`.
 
 ## Project structure
 
