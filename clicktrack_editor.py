@@ -70,7 +70,7 @@ class PianoRoll(QWidget):
 
     def _xy(self, beat, pitch):
         x0,y0,pw,ph,_ = self._geometry()
-        return x0 + beat*self._beat_width(), y0 + (self.high_pitch+1-pitch)*ph/(self.high_pitch-self.low_pitch+1)
+        return x0 + beat*self._beat_width(), y0 + (self.high_pitch-pitch)*ph/(self.high_pitch-self.low_pitch+1)
 
     def _note_rect(self, n):
         x,y = self._xy(n.start,n.pitch)
