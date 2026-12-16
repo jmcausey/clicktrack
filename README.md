@@ -1,5 +1,6 @@
+## Clicktrack
+
 <img width="1024" height="1024" alt="Gemini_Generated_Image_7aa9c2c586d858c5" src="https://github.com/user-attachments/assets/5d164f30-e464-4438-9d0a-f3286f3a47ac" />
-# ClickTrack
 
 ClickTrack is a Python toolkit for audio analysis, rhythm training, and MIDI experimentation. It combines an audio-analysis CLI, an interactive rhythm trainer, and a MIDI pattern laboratory with a piano-roll editor.
 
