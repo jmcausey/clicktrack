@@ -1,0 +1,252 @@
+{
+  "format": "clicktrack-pattern",
+  "version": 1,
+  "pattern": {
+    "name": "Breakbeat study",
+    "bpm": 110.0,
+    "numerator": 4,
+    "denominator": 4,
+    "bars": 4,
+    "notes": [
+      {
+        "start": 0.0,
+        "duration": 0.18,
+        "pitch": 36,
+        "velocity": 108,
+        "channel": 9
+      },
+      {
+        "start": 0.56,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 50,
+        "channel": 9
+      },
+      {
+        "start": 1.0,
+        "duration": 0.16,
+        "pitch": 38,
+        "velocity": 103,
+        "channel": 9
+      },
+      {
+        "start": 1.56,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 69,
+        "channel": 9
+      },
+      {
+        "start": 2.0,
+        "duration": 0.18,
+        "pitch": 36,
+        "velocity": 89,
+        "channel": 9
+      },
+      {
+        "start": 2.0,
+        "duration": 0.16,
+        "pitch": 38,
+        "velocity": 98,
+        "channel": 9
+      },
+      {
+        "start": 3.0,
+        "duration": 0.16,
+        "pitch": 38,
+        "velocity": 104,
+        "channel": 9
+      },
+      {
+        "start": 3.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 56,
+        "channel": 9
+      },
+      {
+        "start": 3.56,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 59,
+        "channel": 9
+      },
+      {
+        "start": 4.0,
+        "duration": 0.18,
+        "pitch": 36,
+        "velocity": 88,
+        "channel": 9
+      },
+      {
+        "start": 4.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 88,
+        "channel": 9
+      },
+      {
+        "start": 4.56,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 51,
+        "channel": 9
+      },
+      {
+        "start": 5.0,
+        "duration": 0.16,
+        "pitch": 38,
+        "velocity": 106,
+        "channel": 9
+      },
+      {
+        "start": 5.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 47,
+        "channel": 9
+      },
+      {
+        "start": 5.56,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 64,
+        "channel": 9
+      },
+      {
+        "start": 6.0,
+        "duration": 0.18,
+        "pitch": 36,
+        "velocity": 99,
+        "channel": 9
+      },
+      {
+        "start": 7.0,
+        "duration": 0.16,
+        "pitch": 38,
+        "velocity": 94,
+        "channel": 9
+      },
+      {
+        "start": 7.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 60,
+        "channel": 9
+      },
+      {
+        "start": 8.0,
+        "duration": 0.18,
+        "pitch": 36,
+        "velocity": 107,
+        "channel": 9
+      },
+      {
+        "start": 8.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 81,
+        "channel": 9
+      },
+      {
+        "start": 9.0,
+        "duration": 0.16,
+        "pitch": 38,
+        "velocity": 89,
+        "channel": 9
+      },
+      {
+        "start": 10.0,
+        "duration": 0.18,
+        "pitch": 36,
+        "velocity": 95,
+        "channel": 9
+      },
+      {
+        "start": 10.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 71,
+        "channel": 9
+      },
+      {
+        "start": 11.0,
+        "duration": 0.16,
+        "pitch": 38,
+        "velocity": 93,
+        "channel": 9
+      },
+      {
+        "start": 11.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 59,
+        "channel": 9
+      },
+      {
+        "start": 12.0,
+        "duration": 0.18,
+        "pitch": 36,
+        "velocity": 109,
+        "channel": 9
+      },
+      {
+        "start": 12.56,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 57,
+        "channel": 9
+      },
+      {
+        "start": 13.0,
+        "duration": 0.16,
+        "pitch": 38,
+        "velocity": 94,
+        "channel": 9
+      },
+      {
+        "start": 13.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 56,
+        "channel": 9
+      },
+      {
+        "start": 14.0,
+        "duration": 0.18,
+        "pitch": 36,
+        "velocity": 112,
+        "channel": 9
+      },
+      {
+        "start": 14.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 44,
+        "channel": 9
+      },
+      {
+        "start": 15.0,
+        "duration": 0.16,
+        "pitch": 38,
+        "velocity": 84,
+        "channel": 9
+      },
+      {
+        "start": 15.0,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 62,
+        "channel": 9
+      },
+      {
+        "start": 15.56,
+        "duration": 0.08,
+        "pitch": 42,
+        "velocity": 73,
+        "channel": 9
+      }
+    ],
+    "ppq": 480
+  }
+}
